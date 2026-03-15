@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Khám phá nghề nghiệp phù hợp</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Lobster&family=Pacifico&family=Source+Code+Pro:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Libraries: Chart.js (Radar) & Canvas Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            margin: 0;
+            padding: 0;
+            color: #1e293b;
+            overflow-x: hidden;
+            scroll-behavior: smooth;
+        }
+
+        /* Background */
+        .parallax-bg {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100vh;
+            background: linear-gradient(135deg, #e0f2fe 0%, #7dd3fc 100%);
+            z-index: -2; will-change: transform;
+        }
+        .bg-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100vh;
+            background: rgba(255, 255, 255, 0.15); z-index: -1;
+        }
+
+        /* Navbar */
+        .navbar {
+            position: fixed; top: 0; left: 0; width: 100%; padding: 24px 40px;
+            display: flex; justify-content: space-between; align-items: center;
+            z-index: 50; transition: all 0.3s ease;
+        }
+        .navbar.scrolled {
+            background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(12px);
+            padding: 16px 40px; box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+            border-bottom: 1px solid rgba(255,255,255,0.3);
+        }
+        .nav-logo {
+            font-family: 'Lobster', cursive; font-size: 28px; color: #0f172a;
+            text-shadow: 0 2px 10px rgba(255,255,255,0.8); transition: color 0.3s; text-decoration: none;
+        }
+        .navbar.scrolled .nav-logo { color: #0284c7; text-shadow: none; }
+        
+        .nav-link {
+            color: #1e293b; font-weight: 700; font-size: 13px; transition: all 0.2s;
+            text-transform: uppercase; letter-spacing: 0.05em; text-decoration: none;
+            padding: 8px 12px; border-radius: 8px;
+        }
+        .nav-link:hover { color: #0284c7; background: rgba(255,255,255,0.5); }
+
+        /* Hero Section */
+        .hero-section {
+            height: 80vh; display: flex; flex-direction: column;
+            justify-content: center; align-items: center; text-align: center; padding-top: 60px;
+        }
+        .homepage-hero-heading {
+            font-family: 'Pacifico', cursive; font-size: clamp(2.5rem, 5vw, 4.5rem);
+            text-shadow: 0 4px 15px rgba(255,255,255,0.8), 0 2px 5px rgba(0,0,0,0.2);
+            margin-bottom: 1.5rem; letter-spacing: 2px;
+        }
+        .word-for { color: #38bdf8; } .word-the { color: #3b82f6; } .word-gifted { color: #6366f1; }
+        
+        .hero-subtitle {
+            font-family: 'Source Code Pro', monospace; font-size: 1.25rem; font-weight: 600;
+            color: #1e293b; background: rgba(255,255,255,0.6); padding: 8px 24px;
+            border-radius: 8px; backdrop-filter: blur(4px); box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+        .typewriter-cursor { animation: blink 1s step-end infinite; }
+        @keyframes blink { 50% { opacity: 0; } }
+
+        /* Glassmorphism & Utilities */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px); border: 1px solid rgba(255, 255, 255, 0.6);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15), 0 0 0 1px rgba(255,255,255,0.3) inset;
+        }
+        
+        .section-title { font-size: 2.2rem; font-weight: 800; text-align: center; color: #0f172a; margin-bottom: 10px; }
+        .section-subtitle { text-align: center; color: #475569; margin-bottom: 40px; font-size: 1.1rem; }
+        .fade-in { animation: fadeIn 0.6s cubic-bezier(0.16, 1, 0.3, 1); }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Test Checkbox Styles */
+        .quiz-label { transition: all 0.2s ease; }
+        .quiz-label:hover { background: rgba(255, 255, 255, 0.95); transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05); }
+        input[type="checkbox"].accent-sky { accent-color: #0284c7; transform: scale(1.3); cursor: pointer; }
+
+        /* Sticky Notes */
+        .sticky-note {
+            background: #fef08a; border-left: 6px solid #eab308;
+            box-shadow: 2px 4px 10px rgba(0,0,0,0.1); transition: all 0.3s;
+        }
+        .sticky-note:hover { transform: scale(1.02) rotate(0deg) !important; z-index: 10; box-shadow: 4px 8px 15px rgba(0,0,0,0.15); }
+        .todo-checkbox:checked + label { text-decoration: line-through; color: #94a3b8; }
+        
+        /* Custom Scrollbar for small areas */
+        .custom-scroll::-webkit-scrollbar { width: 6px; }
+        .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+    </style>
+</head>
+<body>
+
+    <!-- Background Shell -->
+    <div class="parallax-bg" id="parallaxBg"></div>
+    <div class="bg-overlay"></div>
+
+    <!-- Sticky Navbar -->
+    <nav class="navbar" id="mainNav">
+        <div class="navbar-left">
+            <a href="#" class="nav-logo">Dự án KNS</a>
+        </div>
+        <div class="navbar-center hidden lg:flex gap-2">
+            <a href="#la-ban" class="nav-link">La Bàn</a>
+            <a href="#cong-thuc" class="nav-link">Công Thức Nghề</a>
+            <a href="#muc-tieu" class="nav-link">Mục Tiêu</a>
+        </div>
+        <div class="navbar-right"></div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="hero-section">
+        <div class="homepage-hero-heading fade-in flex flex-wrap justify-center gap-x-4">
+            <span class="word-for">Khám Phá</span>
+            <span class="word-the">Nghề Nghiệp</span>
+            <span class="word-gifted">Phù Hợp</span>
+        </div>
+        <div class="hero-subtitle fade-in" id="heroSubtitle"></div>
+        <a href="#la-ban" class="mt-12 text-sky-600 animate-bounce text-3xl"><i class="fa-solid fa-chevron-down"></i></a>
+    </section>
+
+    <!-- TRẠM 1: LA BÀN BẢN THÂN -->
+    <section id="la-ban" class="py-16 px-4 flex justify-center w-full">
+        <main class="w-full max-w-4xl rounded-3xl p-8 md:p-10 glass-card relative overflow-hidden fade-in">
+            <div class="mb-8 flex flex-col items-center justify-center text-center">
+                <span class="px-4 py-1.5 bg-sky-100/80 text-sky-700 text-sm font-bold uppercase tracking-wider rounded-full backdrop-blur-sm mb-3">Trạm 1: Khám phá</span>
+                <h2 class="section-title">La Bàn Bản Thân</h2>
+                <p class="section-subtitle">Thực hiện bài test Holland (RIASEC) để xem nhóm tính cách nghề nghiệp của bạn là gì.</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8" id="la-ban-grid">
+                <div class="space-y-3 max-h-[500px] overflow-y-auto pr-2 custom-scroll lg:col-span-2" id="quizForm">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <label class="quiz-label flex items-center gap-4 p-4 bg-white/60 border border-slate-200/60 rounded-2xl cursor-pointer">
+                            <input type="checkbox" value="R" class="accent-sky"> <span class="text-slate-700 text-sm font-medium">Sửa chữa đồ đạc, lắp ráp máy móc, làm thủ công.</span>
+                        </label>
+                        <label class="quiz-label flex items-center gap-4 p-4 bg-white/60 border border-slate-200/60 rounded-2xl cursor-pointer">
+                            <input type="checkbox" value="R" class="accent-sky"> <span class="text-slate-700 text-sm font-medium">Thích các hoạt động ngoài trời, chơi thể thao.</span>
+                        </label>
+                        <label class="quiz-label flex items-center gap-4 p-4 bg-white/60 border border-slate-200/60 rounded-2xl cursor-pointer">
+                            <input type="checkbox" value="I" class="accent-sky"> <span class="text-slate-700 text-sm font-medium">Giải các bài toán khó, viết code lập trình.</span>
+                        </label>
+                        <label class="quiz-label flex items-center gap-4 p-4 bg-white/60 border border-slate-200/60 rounded-2xl cursor-pointer">
+                            <input type="checkbox" value="I" class="accent-sky"> <span class="text-slate-700 text-sm font-medium">Tìm hiểu kiến thức khoa học, khám phá tự nhiên.</span>
+                        </label>
+                        <label class="quiz-label flex items-center gap-4 p-4 bg-white/60 border border-slate-200/60 rounded-2xl cursor-pointer">
+                            <input type="checkbox" value="A" class="accent-sky"> <span class="text-slate-700 text-sm font-medium">Vẽ tranh, thiết kế, chụp ảnh hoặc quay video.</span>
+                        </label>
+                        <label class="quiz-label flex items-center gap-4 p-4 bg-white/60 border border-slate-200/60 rounded-2xl cursor-pointer">
+                            <input type="checkbox" value="A" class="accent-sky"> <span class="text-slate-700 text-sm font-medium">Thích tự do sáng tạo, viết lách, chơi nhạc cụ.</span>
+                        </label>
+                        <label class="quiz-label flex items-center gap-4 p-4 bg-white/60 border border-slate-200/60 rounded-2xl cursor-pointer">
+                            <input type="checkbox" value="S" class="accent-sky"> <span class="text-slate-700 text-sm font-medium">Lắng nghe, tâm sự và đưa ra lời khuyên cho bạn bè.</span>
+                        </label>
+                        <label class="quiz-label flex items-center gap-4 p-4 bg-white/60 border border-slate-200/60 rounded-2xl cursor-pointer">
+                            <input type="checkbox" value="S" class="accent-sky"> <span class="text-slate-700 text-sm font-medium">Tham gia các hoạt động tình nguyện, CLB trường.</span>
+                        </label>
+                        <label class="quiz-label flex items-center gap-4 p-4 bg-white/60 border border-slate-200/60 rounded-2xl cursor-pointer">
+                            <input type="checkbox" value="E" class="accent-sky"> <span class="text-slate-700 text-sm font-medium">Làm nhóm trưởng, thuyết trình trước lớp.</span>
+                        </label>
+                        <label class="quiz-label flex items-center gap-4 p-4 bg-white/60 border border-slate-200/60 rounded-2xl cursor-pointer">
+                            <input type="checkbox" value="E" class="accent-sky"> <span class="text-slate-700 text-sm font-medium">Thích kinh doanh, buôn bán nhỏ lẻ, thuyết phục người.</span>
+                        </label>
+                        <label class="quiz-label flex items-center gap-4 p-4 bg-white/60 border border-slate-200/60 rounded-2xl cursor-pointer">
+                            <input type="checkbox" value="C" class="accent-sky"> <span class="text-slate-700 text-sm font-medium">Sắp xếp góc học tập ngăn nắp, ghi chép bài vở.</span>
+                        </label>
+                        <label class="quiz-label flex items-center gap-4 p-4 bg-white/60 border border-slate-200/60 rounded-2xl cursor-pointer">
+                            <input type="checkbox" value="C" class="accent-sky"> <span class="text-slate-700 text-sm font-medium">Làm việc với con số, tính toán chi tiêu, nguyên tắc.</span>
+                        </label>
+                    </div>
+                    <button onclick="calculateHollandCode()" class="w-full mt-4 bg-sky-500 hover:bg-sky-600 text-white font-bold py-4 px-6 rounded-2xl transition-all shadow-lg shadow-sky-500/30 text-lg sticky bottom-0">
+                        <i class="fa-solid fa-chart-radar mr-2"></i> Phân Tích Radar Bản Thân
+                    </button>
+                </div>
+
+                <div id="result-box" class="hidden flex flex-col items-center justify-center bg-blue-50/50 p-6 rounded-2xl border border-blue-100/50 shadow-sm h-full w-full mx-auto max-w-2xl">
+                    <h3 class="text-sm font-bold text-blue-500 uppercase tracking-wider mb-2">Đa Giác Tính Cách Của Bạn</h3>
+                    <div class="w-full max-w-[350px] mb-4"><canvas id="riasecChart"></canvas></div>
+                    <h2 id="dominant-trait" class="text-xl md:text-2xl font-extrabold text-sky-600 leading-tight mb-4 text-center"></h2>
+                    <div class="bg-white/80 p-4 rounded-xl border border-slate-100 w-full text-center">
+                        <p id="career-suggestion" class="text-sm text-slate-700 font-medium"></p>
+                    </div>
+                    <button onclick="resetTest()" class="mt-6 text-sm font-bold text-slate-400 hover:text-slate-600 underline transition-colors">Làm lại bài test</button>
+                </div>
+            </div>
+        </main>
+    </section>
+
+    <!-- TRẠM 2: CÔNG THỨC NGHỀ NGHIỆP -->
+    <section id="cong-thuc" class="py-16 px-4 flex justify-center w-full">
+        <main class="w-full max-w-5xl rounded-3xl p-8 md:p-10 glass-card relative">
+            <div class="mb-10 flex flex-col items-center text-center">
+                <span class="px-4 py-1.5 bg-fuchsia-100/80 text-fuchsia-700 text-sm font-bold uppercase tracking-wider rounded-full backdrop-blur-sm mb-3">Trạm 2: Kết nối dữ liệu</span>
+                <h2 class="section-title">Công Thức Nghề Nghiệp</h2>
+                <p class="section-subtitle">Nhóm Tính Cách + Các Môn Học Yêu Thích = Gợi ý Nhóm Ngành Phù Hợp.</p>
+            </div>
+
+            <!-- Selection Area -->
+            <div class="flex flex-col md:flex-row gap-8 mb-10">
+                <!-- Select Tính cách -->
+                <div class="w-full md:w-1/2 bg-white p-5 rounded-2xl border-2 border-fuchsia-200 shadow-sm h-fit">
+                    <label class="block text-sm font-bold text-fuchsia-600 uppercase mb-3"><i class="fa-regular fa-id-badge mr-2"></i>Tính Cách cốt lõi</label>
+                    <select id="formula-trait" onchange="updateTraitDesc()" class="w-full px-4 py-3 bg-fuchsia-50 rounded-xl outline-none text-slate-800 font-bold cursor-pointer border border-fuchsia-100 focus:border-fuchsia-300">
+                        <option value="">-- Chọn tính cách (Từ Trạm 1) --</option>
+                        <option value="R">Nhóm Kỹ thuật (R)</option>
+                        <option value="I">Nhóm Nghiên cứu (I)</option>
+                        <option value="A">Nhóm Nghệ thuật (A)</option>
+                        <option value="S">Nhóm Xã hội (S)</option>
+                        <option value="E">Nhóm Quản lý (E)</option>
+                        <option value="C">Nhóm Nghiệp vụ (C)</option>
+                    </select>
+                    <!-- Giải thích tính cách -->
+                    <div id="trait-desc-box" class="hidden mt-4 p-4 bg-slate-50 rounded-xl border border-slate-100">
+                        <p id="trait-desc-text" class="text-sm text-slate-600 leading-relaxed font-medium"></p>
+                    </div>
+                </div>
+
+                <div class="hidden md:flex text-4xl text-slate-300 font-black items-center justify-center shrink-0"><i class="fa-solid fa-plus"></i></div>
+
+                <!-- Custom Multi-Select Dropdown cho Môn Học -->
+                <div class="w-full md:w-1/2 bg-white p-5 rounded-2xl border-2 border-sky-200 shadow-sm h-fit" id="subject-dropdown-container">
+                    <label class="block text-sm font-bold text-sky-600 uppercase mb-3"><i class="fa-solid fa-book-open mr-2"></i>Các Môn học thế mạnh</label>
+                    
+                    <div class="relative">
+                        <!-- Nút hiển thị Dropdown -->
+                        <button type="button" onclick="toggleSubjectDropdown(event)" class="w-full px-4 py-3 bg-sky-50 rounded-xl outline-none text-slate-800 font-bold cursor-pointer border border-sky-100 hover:border-sky-300 flex justify-between items-center transition-colors">
+                            <span id="subject-btn-text" class="truncate pr-4 text-slate-500 font-medium">-- Chọn môn học (Có thể chọn nhiều) --</span>
+                            <i class="fa-solid fa-chevron-down text-slate-400"></i>
+                        </button>
+
+                        <!-- Menu ẩn (Danh sách Checklist từng môn) -->
+                        <div id="subject-dropdown-panel" class="hidden absolute top-full left-0 w-full mt-2 bg-white rounded-xl shadow-2xl border border-slate-200 z-50 max-h-64 overflow-y-auto custom-scroll">
+                            <div class="p-2 flex flex-col gap-1">
+                                <label class="flex items-center p-3 hover:bg-sky-50 rounded-lg cursor-pointer transition-colors">
+                                    <input type="checkbox" value="Toán" class="subject-checkbox accent-sky-600 w-4 h-4 mr-3" onchange="updateSubjectSelection()">
+                                    <span class="text-slate-700 font-bold">Toán</span>
+                                </label>
+                                <label class="flex items-center p-3 hover:bg-sky-50 rounded-lg cursor-pointer transition-colors">
+                                    <input type="checkbox" value="Vật Lý" class="subject-checkbox accent-sky-600 w-4 h-4 mr-3" onchange="updateSubjectSelection()">
+                                    <span class="text-slate-700 font-bold">Vật Lý</span>
+                                </label>
+                                <label class="flex items-center p-3 hover:bg-sky-50 rounded-lg cursor-pointer transition-colors">
+                                    <input type="checkbox" value="Hóa Học" class="subject-checkbox accent-sky-600 w-4 h-4 mr-3" onchange="updateSubjectSelection()">
+                                    <span class="text-slate-700 font-bold">Hóa Học</span>
+                                </label>
+                                <label class="flex items-center p-3 hover:bg-sky-50 rounded-lg cursor-pointer transition-colors">
+                                    <input type="checkbox" value="Sinh Học" class="subject-checkbox accent-sky-600 w-4 h-4 mr-3" onchange="updateSubjectSelection()">
+                                    <span class="text-slate-700 font-bold">Sinh Học</span>
+                                </label>
+                                <label class="flex items-center p-3 hover:bg-sky-50 rounded-lg cursor-pointer transition-colors">
+                                    <input type="checkbox" value="Tin Học" class="subject-checkbox accent-sky-600 w-4 h-4 mr-3" onchange="updateSubjectSelection()">
+                                    <span class="text-slate-700 font-bold">Tin Học</span>
+                                </label>
+                                <label class="flex items-center p-3 hover:bg-sky-50 rounded-lg cursor-pointer transition-colors">
+                                    <input type="checkbox" value="Ngữ Văn" class="subject-checkbox accent-sky-600 w-4 h-4 mr-3" onchange="updateSubjectSelection()">
+                                    <span class="text-slate-700 font-bold">Ngữ Văn</span>
+                                </label>
+                                <label class="flex items-center p-3 hover:bg-sky-50 rounded-lg cursor-pointer transition-colors">
+                                    <input type="checkbox" value="Tiếng Anh" class="subject-checkbox accent-sky-600 w-4 h-4 mr-3" onchange="updateSubjectSelection()">
+                                    <span class="text-slate-700 font-bold">Tiếng Anh</span>
+                                </label>
+                                <label class="flex items-center p-3 hover:bg-sky-50 rounded-lg cursor-pointer transition-colors">
+                                    <input type="checkbox" value="Lịch Sử" class="subject-checkbox accent-sky-600 w-4 h-4 mr-3" onchange="updateSubjectSelection()">
+                                    <span class="text-slate-700 font-bold">Lịch Sử</span>
+                                </label>
+                                <label class="flex items-center p-3 hover:bg-sky-50 rounded-lg cursor-pointer transition-colors">
+                                    <input type="checkbox" value="Địa Lý" class="subject-checkbox accent-sky-600 w-4 h-4 mr-3" onchange="updateSubjectSelection()">
+                                    <span class="text-slate-700 font-bold">Địa Lý</span>
+                                </label>
+                                <label class="flex items-center p-3 hover:bg-sky-50 rounded-lg cursor-pointer transition-colors">
+                                    <input type="checkbox" value="GDCD" class="subject-checkbox accent-sky-600 w-4 h-4 mr-3" onchange="updateSubjectSelection()">
+                                    <span class="text-slate-700 font-bold">GDCD</span>
+                                </label>
+                                <label class="flex items-center p-3 hover:bg-sky-50 rounded-lg cursor-pointer transition-colors">
+                                    <input type="checkbox" value="Mỹ Thuật" class="subject-checkbox accent-sky-600 w-4 h-4 mr-3" onchange="updateSubjectSelection()">
+                                    <span class="text-slate-700 font-bold">Mỹ Thuật</span>
+                                </label>
+                                <label class="flex items-center p-3 hover:bg-sky-50 rounded-lg cursor-pointer transition-colors">
+                                    <input type="checkbox" value="Âm Nhạc" class="subject-checkbox accent-sky-600 w-4 h-4 mr-3" onchange="updateSubjectSelection()">
+                                    <span class="text-slate-700 font-bold">Âm Nhạc</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex justify-center mb-10">
+                <button onclick="generateFormula()" class="bg-slate-800 hover:bg-slate-700 text-white font-bold py-4 px-10 rounded-xl transition-all shadow-xl active:scale-95 flex items-center gap-2 text-lg">
+                    <i class="fa-solid fa-magnifying-glass"></i> Phân tích sự kết hợp
+                </button>
+            </div>
+
+            <!-- Result Flip Card -->
+            <div id="formula-result" class="hidden fade-in bg-white p-8 md:p-12 rounded-3xl border-[3px] border-indigo-500 shadow-2xl text-center max-w-3xl mx-auto relative overflow-hidden">
+                <div class="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-sky-400 via-indigo-500 to-purple-500"></div>
+                <span class="inline-block px-4 py-1.5 bg-indigo-100 text-indigo-700 text-sm font-black uppercase tracking-widest rounded-full mb-6">Kết quả phân tích</span>
+                <h3 id="formula-title" class="text-3xl md:text-4xl font-black text-slate-800 mb-6 drop-shadow-sm"></h3>
+                <p id="formula-desc" class="text-lg text-slate-600 leading-relaxed mb-8 font-medium"></p>
+                <div class="bg-indigo-50/50 p-6 rounded-2xl border border-indigo-100 text-left">
+                    <span class="flex items-center gap-2 text-sm font-black text-rose-500 uppercase mb-3"><i class="fa-solid fa-fire"></i> Việc cần làm ngay ở lớp 9:</span>
+                    <p id="formula-action" class="text-base text-slate-700 font-bold leading-relaxed"></p>
+                </div>
+            </div>
+        </main>
+    </section>
+
+    <!-- TRẠM 3: BẢNG MỤC TIÊU CÁ NHÂN -->
+    <section id="muc-tieu" class="py-16 px-4 flex justify-center w-full mb-20">
+        <main class="w-full max-w-5xl rounded-3xl p-8 md:p-10 glass-card relative">
+            <div class="mb-10 flex flex-col items-center text-center">
+                <span class="px-4 py-1.5 bg-yellow-100/80 text-yellow-700 text-sm font-bold uppercase tracking-wider rounded-full backdrop-blur-sm mb-3">Trạm 3: Hành động thực tế</span>
+                <h2 class="section-title">Bảng Mục Tiêu Cá Nhân</h2>
+                <p class="section-subtitle">Tự đặt ra mục tiêu và tick hoàn thành để nhận ngay một tràng pháo tay chúc mừng nhé!</p>
+            </div>
+
+            <!-- Add new goal -->
+            <div class="flex gap-2 mb-10 max-w-2xl mx-auto bg-white p-2 rounded-2xl shadow-sm border border-slate-200">
+                <input type="text" id="new-goal-input" class="flex-1 px-4 py-3 rounded-xl border-none outline-none font-medium text-slate-700 bg-transparent" placeholder="Mục tiêu của bạn là gì?">
+                <button onclick="addGoal()" class="bg-yellow-400 hover:bg-yellow-500 text-yellow-900 font-bold px-8 rounded-xl transition-colors shadow-sm"><i class="fa-solid fa-plus mr-2"></i>Thêm</button>
+            </div>
+
+            <!-- To-Do List Grid (Sticky Notes) -->
+            <div id="goals-container" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
+                <!-- Empty State mặc định -->
+                <div id="goals-empty" class="text-center text-slate-400 py-10 w-full col-span-full fade-in">
+                    <i class="fa-regular fa-note-sticky text-5xl mb-4 opacity-40"></i>
+                    <p class="font-medium text-lg">Bạn chưa có mục tiêu nào.<br>Hãy viết mục tiêu đầu tiên của mình vào ô bên trên nhé!</p>
+                </div>
+            </div>
+        </main>
+    </section>
+
+    <!-- Toast Notifications -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Scripts -->
+    <script>
+        // --- SCROLL EFFECTS & NAVBAR ---
+        let latestScrollY = 0;
+        let scrollRafId = null;
+
+        function applyScrollEffects() {
+            scrollRafId = null;
+            const parallaxBg = document.getElementById('parallaxBg');
+            const navbar = document.getElementById('mainNav');
+            
+            if (parallaxBg) { parallaxBg.style.transform = `scale(1.05) translateY(-${latestScrollY * 0.15}px)`; }
+            if (navbar) {
+                if (latestScrollY > 60) navbar.classList.add('scrolled');
+                else navbar.classList.remove('scrolled');
+            }
+        }
+        window.addEventListener('scroll', () => {
+            latestScrollY = window.scrollY;
+            if (scrollRafId === null) scrollRafId = requestAnimationFrame(applyScrollEffects);
+        }, { passive: true });
+
+        // --- TYPEWRITER ---
+        const TYPEWRITER_TEXT = "Định hướng tương lai từ những quyết định nhỏ nhất.";
+        let twCharIndex = 0;
+        function typewriterLoop() {
+            const el = document.getElementById('heroSubtitle');
+            if(el && twCharIndex < TYPEWRITER_TEXT.length) {
+                twCharIndex++;
+                el.innerHTML = TYPEWRITER_TEXT.slice(0, twCharIndex) + '<span class="typewriter-cursor">|</span>';
+                setTimeout(typewriterLoop, 50);
+            } else if (el) { el.innerHTML = TYPEWRITER_TEXT; }
+        }
+
+        // --- TOAST NOTIFICATION ---
+        function showToast(message, isError = false) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `px-6 py-3 rounded-xl shadow-lg font-bold text-white toast-enter ${isError ? 'bg-rose-500' : 'bg-slate-800'}`;
+            toast.innerHTML = `<i class="fa-solid ${isError ? 'fa-circle-exclamation' : 'fa-circle-check'} mr-2"></i> ${message}`;
+            container.appendChild(toast);
+            setTimeout(() => { toast.classList.replace('toast-enter', 'toast-exit'); setTimeout(() => toast.remove(), 300); }, 3000);
+        }
+
+        // --- RIASEC RADAR CHART (Trạm 1) ---
+        let radarChartInstance = null;
+        function calculateHollandCode() {
+            let scores = { "R": 0, "I": 0, "A": 0, "S": 0, "E": 0, "C": 0 };
+            const checkboxes = document.querySelectorAll('#quizForm input[type="checkbox"]:checked');
+            
+            if (checkboxes.length === 0) { showToast("Vui lòng chọn ít nhất 1 hoạt động nhé!", true); return; }
+            checkboxes.forEach((box) => scores[box.value]++);
+          
+            let maxScore = 0; let dominantTrait = "";
+            for (const trait in scores) { if (scores[trait] > maxScore) { maxScore = scores[trait]; dominantTrait = trait; } }
+          
+            const hollandData = {
+                "R": { name: "Kỹ thuật (Realistic)", careers: "Kỹ sư cơ khí, Kỹ thuật viên, Lập trình cứng..." },
+                "I": { name: "Nghiên cứu (Investigative)", careers: "Lập trình viên, Bác sĩ, Phân tích dữ liệu..." },
+                "A": { name: "Nghệ thuật (Artistic)", careers: "Designer, Content Creator, Đạo diễn, Kiến trúc sư..." },
+                "S": { name: "Xã hội (Social)", careers: "Giáo viên, Bác sĩ tâm lý, Hướng dẫn viên, Nhân sự..." },
+                "E": { name: "Quản lý (Enterprising)", careers: "Doanh nhân, Quản lý dự án, Sale, Marketing..." },
+                "C": { name: "Nghiệp vụ (Conventional)", careers: "Kế toán, Quản trị mạng, Tài chính, Kiểm toán..." }
+            };
+
+            document.getElementById("dominant-trait").innerText = "Nhóm vượt trội: " + hollandData[dominantTrait].name;
+            document.getElementById("career-suggestion").innerHTML = "<strong class='text-sky-600'>Gợi ý ngành nghề:</strong> <br>" + hollandData[dominantTrait].careers;
+            
+            document.getElementById("quizForm").classList.add("hidden");
+            document.getElementById("result-box").classList.remove("hidden");
+            document.getElementById("la-ban-grid").classList.remove("lg:grid-cols-2");
+            
+            if (radarChartInstance) radarChartInstance.destroy();
+            const ctx = document.getElementById('riasecChart').getContext('2d');
+            radarChartInstance = new Chart(ctx, {
+                type: 'radar',
+                data: {
+                    labels: ['Kỹ thuật', 'Nghiên cứu', 'Nghệ thuật', 'Xã hội', 'Quản lý', 'Nghiệp vụ'],
+                    datasets: [{
+                        label: 'Điểm', data: [scores.R, scores.I, scores.A, scores.S, scores.E, scores.C],
+                        backgroundColor: 'rgba(2, 132, 199, 0.2)', borderColor: 'rgba(2, 132, 199, 1)',
+                        pointBackgroundColor: 'rgba(244, 63, 94, 1)', borderWidth: 2,
+                    }]
+                },
+                options: { scales: { r: { ticks: { display: false, min: 0, max: Math.max(...Object.values(scores)) + 1 } } }, plugins: { legend: { display: false } } }
+            });
+        }
+        function resetTest() {
+            document.getElementById("quizForm").classList.remove("hidden"); document.getElementById("result-box").classList.add("hidden");
+            document.getElementById("la-ban-grid").classList.add("lg:grid-cols-2");
+            document.querySelectorAll('#quizForm input[type="checkbox"]').forEach(box => box.checked = false);
+        }
+
+        // --- CÔNG THỨC NGHỀ NGHIỆP (Trạm 2) ---
+        const traitDescriptions = {
+            "R": "<strong>Nhóm Kỹ thuật (Realistic):</strong> Bạn thích làm việc với công cụ, máy móc, thiên nhiên. Thích sự thực tế và có thể nhìn thấy được kết quả.",
+            "I": "<strong>Nhóm Nghiên cứu (Investigative):</strong> Bạn có tư duy logic, thích quan sát, phân tích, nghiên cứu chuyên sâu và giải quyết vấn đề.",
+            "A": "<strong>Nhóm Nghệ thuật (Artistic):</strong> Bạn có trí tưởng tượng phong phú, thích sự sáng tạo tự do qua thiết kế, ngôn ngữ, hoặc âm nhạc.",
+            "S": "<strong>Nhóm Xã hội (Social):</strong> Bạn có khả năng lắng nghe tốt, rất thích giúp đỡ người khác và làm việc với cộng đồng.",
+            "E": "<strong>Nhóm Quản lý (Enterprising):</strong> Bạn có khả năng thuyết phục, lãnh đạo, quản lý. Thích môi trường kinh doanh, đàm phán.",
+            "C": "<strong>Nhóm Nghiệp vụ (Conventional):</strong> Bạn cẩn thận, làm việc có nguyên tắc rõ ràng, thích làm việc với con số và dữ liệu hệ thống."
+        };
+
+        function updateTraitDesc() {
+            const val = document.getElementById('formula-trait').value;
+            const box = document.getElementById('trait-desc-box');
+            const text = document.getElementById('trait-desc-text');
+            if(val && traitDescriptions[val]) {
+                text.innerHTML = traitDescriptions[val];
+                box.classList.remove('hidden');
+            } else { box.classList.add('hidden'); }
+        }
+
+        // Dropdown Logic Tùy Chỉnh
+        function toggleSubjectDropdown(e) {
+            if(e) e.stopPropagation();
+            const panel = document.getElementById('subject-dropdown-panel');
+            panel.classList.toggle('hidden');
+        }
+
+        function updateSubjectSelection() {
+            const checkboxes = document.querySelectorAll('.subject-checkbox:checked');
+            const btnText = document.getElementById('subject-btn-text');
+            if (checkboxes.length === 0) {
+                btnText.innerText = "-- Chọn môn học (Có thể chọn nhiều) --";
+                btnText.classList.replace('text-slate-800', 'text-slate-500');
+            } else if (checkboxes.length <= 2) {
+                const vals = Array.from(checkboxes).map(cb => cb.value);
+                btnText.innerText = vals.join(', ');
+                btnText.classList.replace('text-slate-500', 'text-slate-800');
+            } else {
+                btnText.innerText = `Đã chọn ${checkboxes.length} môn`;
+                btnText.classList.replace('text-slate-500', 'text-slate-800');
+            }
+        }
+
+        // Ẩn Menu Dropdown khi click ra ngoài
+        document.addEventListener('click', function(event) {
+            const container = document.getElementById('subject-dropdown-container');
+            const panel = document.getElementById('subject-dropdown-panel');
+            if (container && !container.contains(event.target)) {
+                if(!panel.classList.contains('hidden')) {
+                    panel.classList.add('hidden');
+                }
+            }
+        });
+
+        // Khởi chạy phân tích (Static Logic)
+        function generateFormula() {
+            const trait = document.getElementById('formula-trait').value;
+            const checkedBoxes = document.querySelectorAll('.subject-checkbox:checked');
+            const subjects = Array.from(checkedBoxes).map(cb => cb.value);
+            
+            if(!trait) { showToast("Vui lòng chọn Tính cách cốt lõi!", true); return; }
+            if(subjects.length === 0) { showToast("Vui lòng chọn ít nhất 1 Môn học yêu thích!", true); return; }
+
+            let title = "Đa Năng Cốt Lõi";
+            let desc = "Sự kết hợp giữa tính cách của bạn và các môn học này cho thấy bạn là người có khả năng thích nghi cao, có thể đảm nhận các vị trí cầu nối giữa nhiều bộ phận.";
+            let action = "Học đều các môn, tập trung phát triển kỹ năng mềm (giao tiếp, làm việc nhóm).";
+
+            // LOGIC ENGINE DỰA TRÊN MẢNG MÔN HỌC (Array of subjects)
+            if (trait === 'I') {
+                if (subjects.includes('Tin Học') || subjects.includes('Toán')) {
+                    title = "Kỹ Sư Phần Mềm / Chuyên Gia Dữ Liệu AI";
+                    desc = "Sự tò mở của nhóm Nghiên cứu kết hợp cùng tư duy logic từ Toán/Tin biến bạn thành người giải mã những hệ thống phức tạp. CNTT, Khoa học dữ liệu là sân chơi của bạn.";
+                    action = "Tự học thử một ngôn ngữ lập trình như Python. Giữ vững điểm Toán > 8.0 và thi vào lớp chuyên Tin/Toán.";
+                } else if (subjects.includes('Sinh Học') || subjects.includes('Hóa Học') || subjects.includes('Vật Lý')) {
+                    title = "Bác Sĩ / Kỹ Sư Công Nghệ Sinh Học";
+                    desc = "Tư duy phân tích cộng với sự đam mê Khoa học tự nhiên là chìa khóa của những nhà khoa học, bác sĩ tương lai.";
+                    action = "Tập trung tối đa cho tổ hợp môn Tự Nhiên. Tìm hiểu các hiện tượng khoa học quanh mình.";
+                } else if (subjects.includes('Tiếng Anh') || subjects.includes('Ngữ Văn')) {
+                    title = "Chuyên Gia Ngôn Ngữ / Nhà Phân Tích Xã Hội";
+                    desc = "Nhóm Nghiên cứu kết hợp với nhóm môn xã hội tạo ra những người có tư duy phân tích hệ thống ngôn ngữ, hành vi con người rất xuất sắc.";
+                    action = "Đọc nhiều sách học thuật, rèn kỹ năng viết luận và tư duy phản biện (Critical Thinking).";
+                }
+            } 
+            else if (trait === 'A') {
+                if (subjects.includes('Mỹ Thuật') || subjects.includes('Âm Nhạc')) {
+                    title = "Giám Đốc Nghệ Thuật / Thiết Kế Đồ Họa";
+                    desc = "Sự kết hợp hoàn hảo! Bạn có thẩm mỹ tuyệt vời và khả năng biến ý tưởng thành hình ảnh, âm thanh lay động lòng người.";
+                    action = "Học sử dụng các phần mềm thiết kế (Photoshop, Canva) hoặc tham gia CLB Văn nghệ.";
+                } else if (subjects.includes('Ngữ Văn') || subjects.includes('Tiếng Anh')) {
+                    title = "Content Creator / Copywriter";
+                    desc = "Tính sáng tạo kết hợp với sức mạnh Ngôn ngữ giúp bạn kể những câu chuyện thu hút. Bạn hợp với Truyền thông, Báo chí.";
+                    action = "Bắt đầu viết blog cá nhân, tập tành làm nội dung Tiktok/Fanpage.";
+                } else if (subjects.includes('Tin Học') || subjects.includes('Toán')) {
+                    title = "Thiết Kế UI/UX / Lập Trình Game";
+                    desc = "Bạn vừa có mắt thẩm mỹ, vừa có khả năng logic. Bạn có thể tạo ra các giao diện ứng dụng đẹp mắt hoặc những tựa game hấp dẫn.";
+                    action = "Tìm hiểu về vẽ Digital Art hoặc làm quen HTML/CSS cơ bản.";
+                }
+            }
+            else if (trait === 'E') {
+                if (subjects.includes('Toán') || subjects.includes('Tin Học')) {
+                    title = "Chuyên Gia Tài Chính / Phân Tích Kinh Doanh";
+                    desc = "Tố chất lãnh đạo đi kèm tư duy Toán học tạo ra những bộ óc kinh doanh nhạy bén. Bạn hợp làm Đầu tư, Phân tích thị trường.";
+                    action = "Tìm hiểu cơ bản về cách dòng tiền hoạt động. Xung phong làm lớp trưởng hoặc thủ quỹ.";
+                } else if (subjects.includes('Tiếng Anh') || subjects.includes('Ngữ Văn') || subjects.includes('GDCD') || subjects.includes('Lịch Sử')) {
+                    title = "Chuyên Viên Marketing / Ngoại Giao";
+                    desc = "Khả năng thuyết phục kết hợp với ngôn ngữ sắc bén giúp bạn đàm phán cực tốt. Quan hệ công chúng, Marketing quốc tế là lựa chọn số 1.";
+                    action = "Rèn luyện kỹ năng Thuyết trình (Public Speaking) và tranh biện (Debate).";
+                }
+            }
+            else if (trait === 'S') {
+                if (subjects.includes('Ngữ Văn') || subjects.includes('Lịch Sử') || subjects.includes('Địa Lý') || subjects.includes('GDCD')) {
+                    title = "Chuyên Gia Tâm Lý / Giáo Viên / Y Tế";
+                    desc = "Sự thấu cảm cao cùng kiến thức tốt giúp bạn trở thành người dẫn dắt, chữa lành tâm hồn hoặc truyền đạt kiến thức xuất sắc.";
+                    action = "Tập lắng nghe chủ động. Tham gia các hoạt động tình nguyện hoặc hướng dẫn các em khóa dưới.";
+                } else if (subjects.includes('Tiếng Anh')) {
+                    title = "Hướng Dẫn Viên Quốc Tế / Quản Trị Nhân Sự";
+                    desc = "Khả năng thấu hiểu con người cộng với ngoại ngữ giúp bạn kết nối các nền văn hóa trong tập đoàn đa quốc gia.";
+                    action = "Tham gia các CLB giao tiếp tiếng Anh, tập làm MC sự kiện ở trường.";
+                }
+            }
+            else if (trait === 'C') {
+                if (subjects.includes('Toán') || subjects.includes('Tin Học')) {
+                    title = "Kế Toán / Kiểm Toán / Thống Kê";
+                    desc = "Nhóm C siêu tỉ mỉ, nguyên tắc. Kết hợp với Toán/Tin, bạn sẽ là người nắm giữ hệ thống dữ liệu, tài chính cốt lõi.";
+                    action = "Rèn tính cẩn thận, học sử dụng Excel/Google Sheets để tự quản lý quỹ nhóm/cá nhân.";
+                } else {
+                    title = "Chuyên Viên Hành Chính / Quản Trị Dữ Liệu";
+                    desc = "Khả năng sắp xếp và xử lý văn bản, tài liệu một cách chuyên nghiệp và chính xác.";
+                    action = "Tập sắp xếp lại tài liệu học tập một cách logic trên máy tính.";
+                }
+            }
+            else if (trait === 'R') {
+                if (subjects.includes('Vật Lý') || subjects.includes('Toán') || subjects.includes('Tin Học')) {
+                    title = "Kỹ Sư Cơ Khí / Xây Dựng / Tự Động Hóa";
+                    desc = "Thích hành động thực tế và hiểu luật vật lý, bạn là người kiến tạo nên công trình, thiết bị cho tương lai.";
+                    action = "Mua các bộ lắp ráp mô hình STEM về thực hành. Giữ vững điểm môn Vật Lý.";
+                } else {
+                    title = "Chuyên Viên Chế Tạo / Vận Động Viên";
+                    desc = "Thế mạnh của bạn nằm ở sự khéo léo, sức bền và khả năng thực hành trực tiếp.";
+                    action = "Tham gia các lớp ngoại khóa thể thao hoặc CLB làm mô hình thủ công.";
+                }
+            }
+
+            // Gắn dữ liệu vào DOM
+            const resDiv = document.getElementById('formula-result');
+            document.getElementById('formula-title').innerText = title;
+            document.getElementById('formula-desc').innerHTML = desc;
+            document.getElementById('formula-action').innerText = action;
+            
+            resDiv.classList.remove('hidden');
+            
+            // Trigger animation
+            resDiv.classList.remove('fade-in');
+            void resDiv.offsetWidth;
+            resDiv.classList.add('fade-in');
+            
+            setTimeout(() => { resDiv.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 100);
+        }
+
+        // --- MỤC TIÊU CÁ NHÂN (Trạm 3) ---
+        let goalCounter = 0;
+        function triggerConfetti(checkbox) {
+            if(checkbox.checked) {
+                confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 }, colors: ['#fde047', '#eab308', '#ca8a04', '#38bdf8', '#f43f5e'] });
+                showToast("Tuyệt vời! Bạn đang tiến gần hơn tới ước mơ!");
+            }
+        }
+
+        function addGoal() {
+            const input = document.getElementById('new-goal-input');
+            const val = input.value.trim();
+            if(!val) { showToast("Nhập nội dung mục tiêu trước nhé!", true); input.focus(); return; }
+            
+            const emptyState = document.getElementById('goals-empty');
+            if(emptyState) { emptyState.style.display = 'none'; }
+            
+            goalCounter++;
+            const container = document.getElementById('goals-container');
+            const note = document.createElement('div');
+            
+            const rotations = ['rotate-1', 'rotate-2', '-rotate-1', '-rotate-2', 'rotate-0'];
+            const rot = rotations[Math.floor(Math.random() * rotations.length)];
+            
+            note.className = `sticky-note p-5 rounded-lg transform ${rot} fade-in`;
+            note.innerHTML = `
+                <div class="flex items-start gap-3">
+                    <input type="checkbox" id="goal-${goalCounter}" class="todo-checkbox mt-1 w-5 h-5 cursor-pointer accent-yellow-600 shrink-0" onchange="triggerConfetti(this)">
+                    <label for="goal-${goalCounter}" class="font-bold text-slate-800 cursor-pointer leading-tight break-words pt-0.5">${val}</label>
+                </div>
+            `;
+            container.prepend(note);
+            input.value = '';
+            showToast("Đã thêm mục tiêu mới!");
+        }
+
+        // --- INIT ---
+        window.onload = () => { setTimeout(typewriterLoop, 300); };
+    </script>
+</body>
+</html>
